@@ -177,7 +177,7 @@ window.CONTA = (function () {
       if (!lista.length) { alvo.innerHTML = '<p class="sub">Nenhuma cobrança por aqui ainda.</p>'; return; }
       lista.forEach(function (c) {
         var tag = c.situacao === 'paga' ? '<span class="chip ok">✓ Pago</span>' : c.situacao === 'atrasada' ? '<span class="chip erro">Em atraso</span>' : c.situacao === 'aberta' ? '<span class="chip pend">Pendente</span>' : '<span class="chip neutro">' + c.situacao + '</span>';
-        alvo.innerHTML += '<div class="item-lista' + (c.situacao === 'aberta' || c.situacao === 'atrasada' ? ' destaque' : '') + '"><div><div class="item-t">Mensalidade · ' + LEV.dataCurta(c.periodo_inicio) + ' a ' + LEV.dataCurta(c.periodo_fim) + '</div><div class="item-d">' + (c.paga_em ? 'pago em ' + LEV.dataBR(c.paga_em) + (c.meio ? ' · ' + c.meio : '') : 'vence em ' + LEV.dataBR(c.vencimento)) + '</div>' + tag + '</div><div class="item-v">' + LEV.brl(c.valor) + '</div></div>';
+        alvo.innerHTML += '<div class="item-lista' + (c.situacao === 'aberta' || c.situacao === 'atrasada' ? ' destaque' : '') + '"><div><div class="item-t">Mensalidade · ' + LEV.dataCurta(c.periodo_inicio) + ' a ' + LEV.dataCurta(c.periodo_fim) + '</div><div class="item-d">' + (c.paga_em ? 'pago em ' + LEV.dataBR(c.paga_em) + (c.meio ? ' · ' + ({ cartao: 'no cartão', pix: 'no Pix', manual: 'na recepção' }[c.meio] || c.meio) : '') : 'vence em ' + LEV.dataBR(c.vencimento)) + '</div>' + tag + '</div><div class="item-v">' + LEV.brl(c.valor) + '</div></div>';
       });
     } catch (e) { alvo.innerHTML = '<p class="sub">' + erroDe(e) + '</p>'; }
   }
