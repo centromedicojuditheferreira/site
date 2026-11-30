@@ -147,7 +147,8 @@ window.CONTA = (function () {
       var cls = a.situacao === 'em_dia' ? 'em-dia' : a.situacao === 'inadimplente' ? 'atraso' : 'pendente';
       var ic = a.situacao === 'em_dia' ? '✅' : a.situacao === 'inadimplente' ? '⚠️' : a.situacao === 'pausada' ? '⏸' : '⏳';
       var t, dsc, btn = '';
-      if (a.situacao === 'em_dia') { t = 'Mensalidade em dia'; dsc = a.proximo_vencimento ? 'Próxima: ' + LEV.dataBR(a.proximo_vencimento) + ' — ' + LEV.brl(a.valor_aberto) + (a.meio_pagamento === 'cartao' ? ' no cartão, no automático.' : ' no Pix. A casa segue com tudo em dia.') : 'A casa segue com tudo em dia.'; }
+      if (a.encerra_em) { t = 'Encerramento confirmado'; dsc = 'Você segue membro até ' + LEV.dataBR(a.encerra_em) + ', sem nova cobrança. Quando quiser voltar, está tudo guardado aqui.'; }
+      else if (a.situacao === 'em_dia') { t = 'Mensalidade em dia'; dsc = a.proximo_vencimento ? 'Próxima: ' + LEV.dataBR(a.proximo_vencimento) + ' — ' + LEV.brl(a.valor_aberto) + (a.meio_pagamento === 'cartao' ? ' no cartão, no automático.' : ' no Pix. A casa segue com tudo em dia.') : 'A casa segue com tudo em dia.'; }
       else if (a.situacao === 'inadimplente') { t = 'Mensalidade em atraso — ' + LEV.brl(a.valor_aberto); dsc = 'Venceu em ' + LEV.dataBR(a.proximo_vencimento) + '. Enquanto não regularizar, as sessões saem pelo valor particular. Pagando agora, a condição de membro volta na hora.'; btn = '<button class="btn btn-pri" style="margin-top:12px;padding:13px;font-size:.92rem;width:100%" onclick="CONTA.pagar()">Pagar agora</button>'; }
       else if (a.situacao === 'aguardando_pagamento') { t = 'Primeira mensalidade — ' + LEV.brl(a.valor_aberto); dsc = 'Falta só o pagamento para a casa inteira ficar ativa.'; btn = '<button class="btn btn-pri" style="margin-top:12px;padding:13px;font-size:.92rem;width:100%" onclick="CONTA.pagar()">Pagar agora</button>'; }
       else if (a.situacao === 'pausada') { t = 'Assinatura pausada'; dsc = 'Volta sozinha em ' + LEV.dataBR(a.pausada_ate) + ', sem cobrança até lá. Sua vaga e seu histórico estão guardados.'; }
@@ -185,9 +186,9 @@ window.CONTA = (function () {
     var d = S.dados, a = d.assinatura, c = S.cfg;
     var fam = (d.familia || []).map(function (m) { return '<span class="membro">' + m.nome + ' <span class="par">· ' + (m.parentesco || m.papel) + '</span></span>'; }).join('');
     $('cardAss').innerHTML = '<div class="preco"><div class="bloco"><div class="valor">' + (d.colaborador ? 'R$ 0' : LEV.brlInt(c.mensalidade)) + '<span style="font-size:.75rem">/mês</span></div><div class="desc">' + (d.colaborador ? 'ativado pela sua empresa' : 'ativa o acesso da casa inteira') + '</div></div><div class="bloco"><div class="valor">' + LEV.brlInt(c.sessao) + '</div><div class="desc">por sessão — paga só quando acontece</div></div></div><div class="divisor"></div>' +
-      (a ? '<div class="linha"><span class="k">Ativa desde</span><span class="v">' + LEV.dataBR(a.ativa_desde || a.aceite_em) + '</span></div><div class="linha"><span class="k">Situação</span><span class="v">' + ({ em_dia: 'em dia', inadimplente: 'em atraso', aguardando_pagamento: 'aguardando pagamento', pausada: 'pausada', cancelada: 'encerrada', encerrada: 'encerrada' }[a.situacao] || a.situacao) + '</span></div><div class="linha"><span class="k">Vencimento</span><span class="v">' + (a.proximo_vencimento ? 'dia ' + LEV.dataBR(a.proximo_vencimento).slice(0, 2) + ' de cada mês' : '—') + '</span></div>' : '') +
+      (a ? '<div class="linha"><span class="k">Ativa desde</span><span class="v">' + LEV.dataBR(a.ativa_desde || a.aceite_em) + '</span></div><div class="linha"><span class="k">Situação</span><span class="v">' + ({ em_dia: 'em dia', inadimplente: 'em atraso', aguardando_pagamento: 'aguardando pagamento', pausada: 'pausada', cancelada: 'encerrada', encerrada: 'encerrada' }[a.situacao] || a.situacao) + (a.encerra_em ? ' · vale até ' + LEV.dataBR(a.encerra_em) : '') + '</span></div><div class="linha"><span class="k">Vencimento</span><span class="v">' + (a.proximo_vencimento ? 'dia ' + LEV.dataBR(a.proximo_vencimento).slice(0, 2) + ' de cada mês' : '—') + '</span></div>' : '') +
       '<div class="linha"><span class="k">Titular</span><span class="v">' + d.pessoa.nome + '</span></div><div class="divisor"></div><div class="linha" style="display:block"><span class="k">Família</span><br>' + (fam || '<span class="dica">Só você por enquanto.</span>') + '</div><p class="dica" style="margin-top:10px">Sem limite de pessoas — quanto mais gente com acesso, melhor pra casa.</p>';
-    $('btnEncerrar').style.display = (a && ['em_dia', 'inadimplente', 'aguardando_pagamento'].indexOf(a.situacao) >= 0) ? 'inline-block' : 'none';
+    $('btnEncerrar').style.display = (a && !a.encerra_em && ['em_dia', 'inadimplente', 'aguardando_pagamento'].indexOf(a.situacao) >= 0) ? 'inline-block' : 'none';
   }
   function verContrato() {
     var d = S.dados, a = d.assinatura; tela('t-contrato'); $('nav-meu').classList.add('ativa');
@@ -233,13 +234,13 @@ window.CONTA = (function () {
     $('motivos').innerHTML = ops.map(function (o) { return '<button class="opcao" onclick="CONTA.escolherMotivo(\'' + o[0] + '\')"><span>' + o[1] + '</span></button>'; }).join('');
   }
   function escolherMotivo(m) {
-    S.motivo = m; var a = S.dados.assinatura; var podePausar = a && a.situacao === 'em_dia' && !a.ja_pausou;
+    S.motivo = m; var a = S.dados.assinatura; var podePausar = a && a.situacao === 'em_dia' && !a.ja_pausou && !a.encerra_em;
     var h = '';
     if ((m === 'corrida' || m === 'nao_uso') && podePausar) h = '<h1>Que tal uma pausa?</h1><p class="sub">30 dias sem cobrança, com sua vaga e seu histórico guardados. Voltar é um toque. 🤍</p><button class="btn btn-pri btn-bloco" onclick="CONTA.pausar()" style="margin-top:16px">Pausar 30 dias</button>';
     else if (m === 'preco') h = '<h1>Entendo — e dá pra respirar.</h1><p class="sub">A mensalidade pode pausar por 30 dias, e as sessões continuam disponíveis pelo valor de membro, só quando você usar.</p>' + (podePausar ? '<button class="btn btn-pri btn-bloco" onclick="CONTA.pausar()" style="margin-top:16px">Pausar 30 dias</button>' : '');
     else if (m === 'momento') h = '<h1>Quer conversar com a gente antes?</h1><p class="sub">Às vezes é troca de profissional, não de caminho. Trocamos sem custo e sem constrangimento.</p><button class="btn btn-pri btn-bloco" onclick="CONTA.novaSolicitacao(\'outro\')" style="margin-top:16px">Conversar com a equipe</button>';
     else h = '<h1>Tudo bem.</h1><p class="sub">Decisão de cuidado se toma com calma — e a porta fica aberta.</p>';
-    h += '<button class="btn btn-sec btn-bloco" onclick="CONTA.cancelar()" style="margin-top:12px">Encerrar a assinatura</button><p class="micro">Sem multa. Vale a partir do próximo vencimento. Quando quiser voltar, está tudo guardado aqui.</p>';
+    h += '<button class="btn btn-sec btn-bloco" onclick="CONTA.cancelar()" style="margin-top:12px">Encerrar a assinatura</button><p class="micro">Sem multa. Você segue membro até o fim do mês já pago. Quando quiser voltar, está tudo guardado aqui.</p>';
     $('oferta').innerHTML = h; tela('t-cx2');
   }
   async function pausar() {
@@ -247,8 +248,8 @@ window.CONTA = (function () {
     catch (e) { LEV.toast(erroDe(e)); }
   }
   async function cancelar() {
-    if (!confirm('Encerrar a assinatura agora? Sem multa — e quando quiser voltar, está tudo guardado.')) return;
-    try { await LEV.rpc('ls_cli_cancelar', { p_motivo: S.motivo }); $('cx3titulo').textContent = 'Assinatura encerrada.'; $('cx3texto').textContent = 'Obrigada por ter caminhado com a gente. Quando quiser voltar, está tudo guardado aqui. Alma leve. 🤍'; tela('t-cx3'); }
+    if (!confirm('Encerrar a assinatura? Sem multa e sem nova cobrança: você segue membro até o fim do mês já pago. Quando quiser voltar, está tudo guardado.')) return;
+    try { var r = await LEV.rpc('ls_cli_cancelar', { p_motivo: S.motivo }); $('cx3titulo').textContent = r && r.vale_ate ? 'Encerramento confirmado.' : 'Assinatura encerrada.'; $('cx3texto').textContent = (r && r.vale_ate ? 'Você segue membro até ' + LEV.dataBR(r.vale_ate) + ', sem nova cobrança. ' : '') + 'Obrigada por ter caminhado com a gente. Quando quiser voltar, está tudo guardado aqui. Alma leve. 🤍'; tela('t-cx3'); }
     catch (e) { LEV.toast(erroDe(e)); }
   }
 
