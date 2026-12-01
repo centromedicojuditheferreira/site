@@ -5,6 +5,9 @@ window.LEV = (function () {
   var SB_URL = 'https://xcucoryngkkuszztpxyq.supabase.co';
   var SB_KEY = 'sb_publishable_6ATQUvqBBRS5xx7jAYKlmw_2FwTuHG7';
   var sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }) : null;
+  /* As funções públicas (ls_site_*) só abrem para quem não está logado (anon). Quem está logado na área do cliente
+     também usa o site (ex.: "Ativar de novo"), então elas vão sempre por um cliente sem sessão. */
+  var sbPublico = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'lev-publico' } }) : null;
 
   var PADRAO = {
     mensalidade: 100, sessao: 60, particular: 150,
@@ -27,7 +30,7 @@ window.LEV = (function () {
   }
   async function rpc(fn, args) {
     if (!sb) throw { code: 'SEM_SUPABASE', message: 'O site não conseguiu carregar a conexão. Recarrega a página?' };
-    var r = await sb.rpc(fn, args || {});
+    var r = await (/^ls_site_/.test(fn) && sbPublico ? sbPublico : sb).rpc(fn, args || {});
     if (r.error) throw erro(r.error);
     return r.data;
   }
