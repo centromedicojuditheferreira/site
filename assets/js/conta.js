@@ -153,6 +153,7 @@ window.CONTA = (function () {
       else if (a.situacao === 'aguardando_pagamento') { t = 'Primeira mensalidade — ' + LEV.brl(a.valor_aberto); dsc = 'Falta só o pagamento para a casa inteira ficar ativa.'; btn = '<button class="btn btn-pri" style="margin-top:12px;padding:13px;font-size:.92rem;width:100%" onclick="CONTA.pagar()">Pagar agora</button>'; }
       else if (a.situacao === 'pausada') { t = 'Assinatura pausada'; dsc = 'Volta sozinha em ' + LEV.dataBR(a.pausada_ate) + ', sem cobrança até lá. Sua vaga e seu histórico estão guardados.'; }
       else { t = 'Assinatura ' + a.situacao; dsc = 'Quando quiser voltar, está tudo guardado aqui.'; btn = '<a class="btn btn-pri" style="margin-top:12px;padding:13px;font-size:.92rem" href="/assinar/">Ativar de novo</a>'; }
+      if (a.pode_passar_cartao && !a.encerra_em) btn += '<button class="btn btn-sec" style="margin-top:12px;padding:13px;font-size:.92rem;width:100%" id="btnCartao" onclick="CONTA.passarCartao()">💳 Passar para o cartão e esquecer as datas</button><p class="dica" style="margin-top:8px;text-align:center">A mensalidade passa sozinha todo mês, sem ocupar o limite.</p>';
       cm.innerHTML = '<div class="card ' + cls + '"><div class="status-mensal"><div class="status-ic">' + ic + '</div><div><div class="status-t">' + t + '</div><div class="status-d">' + dsc + '</div></div></div>' + btn + '</div>';
     }
     var ce = $('cardEmpresa'); ce.innerHTML = '';
@@ -170,6 +171,22 @@ window.CONTA = (function () {
     if (a.pix_copia_cola) { try { await navigator.clipboard.writeText(a.pix_copia_cola); LEV.toast('Código Pix copiado — cola no app do banco 🤍'); } catch (e) { prompt('Copie o código Pix:', a.pix_copia_cola); } return; }
     if (a.checkout_url) { window.open(a.checkout_url, '_blank'); return; }
     var u = await LEV.linkWhats('Oi! Quero pagar a minha mensalidade do Lev Soul (cobrança ' + a.cobranca_aberta_id + ') 🤍'); window.open(u, '_blank');
+  }
+  async function passarCartao() {
+    var b = $('btnCartao'); if (b) { b.disabled = true; b.textContent = 'Preparando o pagamento no cartão…'; }
+    try {
+      var r = await LEV.rpc('ls_cli_forma_cartao');
+      var url = r && r.checkout_url;
+      for (var i = 0; i < 10; i++) {   /* espera o Asaas trocar a fatura para cartão (alguns segundos) */
+        await new Promise(function (ok) { setTimeout(ok, 2000); });
+        try { S.dados = await LEV.rpc('ls_cli_inicio'); } catch (e) { }
+        var a = S.dados && S.dados.assinatura;
+        if (a && a.forma === 'CREDIT_CARD') { url = a.checkout_url || url; break; }
+      }
+      desenharInicio();
+      if (url) $('cardMensal').innerHTML += '<div class="card"><div class="status-t">Falta só cadastrar o cartão</div><div class="status-d">O cartão é digitado na página segura do Asaas, a nossa plataforma de pagamento. Ele fica guardado e as próximas mensalidades passam sozinhas.</div><a class="btn btn-pri" style="margin-top:12px;padding:13px;font-size:.92rem;width:100%" target="_blank" rel="noopener" href="' + url + '">Cadastrar o cartão e pagar</a></div>';
+      else LEV.toast('Pronto: agora é no cartão 🤍');
+    } catch (e) { LEV.toast(erroDe(e)); if (b) { b.disabled = false; b.textContent = '💳 Passar para o cartão e esquecer as datas'; } }
   }
   async function desenharPag() {
     var alvo = $('listaPag'); alvo.innerHTML = '<p class="sub">Carregando…</p>';
@@ -254,5 +271,5 @@ window.CONTA = (function () {
   }
 
   init();
-  return { voltarWhats: voltarWhats, pedirCodigo: pedirCodigo, reenviar: reenviar, entrar: entrar, irTab: irTab, verContrato: verContrato, imprimir: imprimir, novaSolicitacao: novaSolicitacao, fecharSheet: fecharSheet, pagar: pagar, escolherMotivo: escolherMotivo, pausar: pausar, cancelar: cancelar };
+  return { voltarWhats: voltarWhats, pedirCodigo: pedirCodigo, reenviar: reenviar, entrar: entrar, irTab: irTab, verContrato: verContrato, imprimir: imprimir, novaSolicitacao: novaSolicitacao, fecharSheet: fecharSheet, pagar: pagar, passarCartao: passarCartao, escolherMotivo: escolherMotivo, pausar: pausar, cancelar: cancelar };
 })();
