@@ -171,12 +171,13 @@
       LEV.linkWhats('Oi! Aceitei o Lev Soul pelo site e quero concluir o pagamento da mensalidade. Meu código: ' + F.token).then(function (u) { var b = $('btnWaPag'); if (b) { b.href = u; b.target = '_blank'; } });
     }
     var px = $('pixCorpo');
+    var empurraCartao = '<div class="aviso-neutro" style="margin:0 0 12px">💳 <b>No cartão você nunca mais pensa nisso:</b> a mensalidade passa sozinha todo mês, sem ocupar o limite. <a href="#" onclick="FLUXO.trocarAba(\'cartao\');return false">Pagar no cartão</a></div>';
     if (cob && cob.pix_copia_cola) {
-      px.innerHTML = '<div id="qr" style="display:flex;justify-content:center;margin-top:12px"></div><button class="btn btn-sec btn-bloco" id="btnCopiarPix">Copiar código Pix</button><div class="pix-copia">' + cob.pix_copia_cola + '</div><div class="aviso-neutro"><b>1.</b> Toque em "Copiar código Pix" · <b>2.</b> App do banco → Pix → Copia e Cola · <b>3.</b> Cole e confirme — a confirmação chega aqui sozinha.</div><div class="aguardando"><span class="pontinhos"><span></span><span></span><span></span></span> Aguardando o banco confirmar</div>';
+      px.innerHTML = empurraCartao + '<div id="qr" style="display:flex;justify-content:center;margin-top:12px"></div><button class="btn btn-sec btn-bloco" id="btnCopiarPix">Copiar código Pix</button><div class="pix-copia">' + cob.pix_copia_cola + '</div><div class="aviso-neutro"><b>1.</b> Toque em "Copiar código Pix" · <b>2.</b> App do banco → Pix → Copia e Cola · <b>3.</b> Cole e confirme — a confirmação chega aqui sozinha.</div><div class="aguardando"><span class="pontinhos"><span></span><span></span><span></span></span> Aguardando o banco confirmar</div>';
       if (window.QRCode) { try { new QRCode($('qr'), { text: cob.pix_copia_cola, width: 196, height: 196, colorDark: '#232043', colorLight: '#ffffff' }); } catch (e) { } }
       $('btnCopiarPix').onclick = function () { navigator.clipboard && navigator.clipboard.writeText(cob.pix_copia_cola).then(function () { LEV.toast('Código Pix copiado'); }); };
     } else {
-      px.innerHTML = '<div class="aviso-neutro">O Pix da primeira mensalidade está sendo gerado. Esta tela se atualiza sozinha; se preferir, a equipe manda o Pix pelo WhatsApp.</div><div class="aguardando"><span class="pontinhos"><span></span><span></span><span></span></span> Preparando</div><a class="btn btn-sec btn-bloco" id="btnWaPix" href="#">💬 Receber o Pix pelo WhatsApp</a>';
+      px.innerHTML = empurraCartao + '<div class="aviso-neutro">O Pix da primeira mensalidade está sendo gerado. Esta tela se atualiza sozinha; se preferir, a equipe manda o Pix pelo WhatsApp.</div><div class="aguardando"><span class="pontinhos"><span></span><span></span><span></span></span> Preparando</div><a class="btn btn-sec btn-bloco" id="btnWaPix" href="#">💬 Receber o Pix pelo WhatsApp</a>';
       LEV.linkWhats('Oi! Aceitei o Lev Soul pelo site e prefiro pagar a mensalidade no Pix. Meu código: ' + F.token).then(function (u) { var b = $('btnWaPix'); if (b) { b.href = u; b.target = '_blank'; } });
     }
   }
