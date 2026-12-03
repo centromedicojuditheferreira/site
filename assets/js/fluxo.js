@@ -198,12 +198,54 @@
     var venc = (r && r.proximo_vencimento) || (F.dados && F.dados.proximo_vencimento);
     $('a4venc').textContent = venc ? 'Próxima mensalidade em ' + LEV.dataBR(venc) : 'Mensalidade todo mês, no mesmo dia';
     LEV.evento('a4_confirmado', location.pathname, F.token);
+    montarOrigem();
+  }
+
+  /* ───── A4 · como conheceu (comissão e indicação) ───── */
+  async function montarOrigem() {
+    try {
+      var r = await LEV.rpc('ls_site_origem_opcoes', { p_token: F.token });
+      if (!r || !r.pode) return;
+      var sel = $('origemSel'), ops = [];
+      (r.secretarias || []).forEach(function (s) { ops.push(['secretaria:' + s.id, 'Secretária ' + s.nome]); });
+      ops.push(['assinante', 'Um amigo que já é assinante'], ['instagram', 'Instagram'], ['google', 'Google'], ['outro', 'Outro']);
+      ops.forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; sel.appendChild(op); });
+      LEV.mascara($('origemWhats'), LEV.mWhats);
+      $('origemBox').style.display = '';
+    } catch (e) { }
+  }
+  function origemMudou() {
+    var v = $('origemSel').value;
+    $('origemAss').style.display = v === 'assinante' ? '' : 'none';
+    $('origemErro').classList.remove('mostrar');
+    $('btnOrigem').disabled = !v;
+  }
+  async function enviarOrigem() {
+    var v = $('origemSel').value, b = $('btnOrigem'), er = $('origemErro');
+    if (!v) return;
+    var args = { p_token: F.token, p_origem: v.indexOf('secretaria:') === 0 ? 'secretaria' : v };
+    if (args.p_origem === 'secretaria') args.p_secretaria = v.slice(11);
+    if (v === 'assinante') {
+      args.p_nome = $('origemNome').value.trim(); args.p_whatsapp = LEV.soDigitos($('origemWhats').value);
+      if (args.p_nome.length < 2 || args.p_whatsapp.length < 10) { er.textContent = 'Coloque o nome e o WhatsApp (com DDD) de quem te indicou.'; er.classList.add('mostrar'); return; }
+    }
+    b.disabled = true; er.classList.remove('mostrar');
+    try {
+      var r = await LEV.rpc('ls_site_origem_declarar', args);
+      if (r && r.ok === false) {
+        er.textContent = r.restam > 0 ? 'Não achamos esse assinante. Confira o primeiro nome e o WhatsApp dele(a).' : 'Não achamos esse assinante. Escolha outra opção.';
+        if (!(r.restam > 0)) { var o = LEV.qs('#origemSel option[value="assinante"]'); if (o) o.remove(); $('origemSel').value = ''; origemMudou(); }
+        er.classList.add('mostrar'); b.disabled = !$('origemSel').value; return;
+      }
+      $('origemBox').style.display = 'none'; $('origemOk').style.display = '';
+      LEV.evento('a4_origem', location.pathname, F.token);
+    } catch (e) { er.textContent = LEV.erro(e).message; er.classList.add('mostrar'); b.disabled = false; }
   }
 
   /* ───── liga ───── */
   LEV.mascara($('a0cpf'), LEV.mCpf); LEV.mascara($('vCpf'), LEV.mCpf); LEV.mascara($('a0whats'), LEV.mWhats);
   ligarOtp();
   $('chkAceite').addEventListener('change', function () { $('btnAceitar').disabled = !this.checked; });
-  window.FLUXO = { validarA0: validarA0, validarA1: validarA1, toggleMembro: toggleMembro, addMembro: addMembro, reenviar: reenviar, trocarAba: trocarAba };
+  window.FLUXO = { validarA0: validarA0, validarA1: validarA1, toggleMembro: toggleMembro, addMembro: addMembro, reenviar: reenviar, trocarAba: trocarAba, origemMudou: origemMudou, enviarOrigem: enviarOrigem };
   init();
 })();
