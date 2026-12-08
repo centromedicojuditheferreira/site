@@ -18,7 +18,7 @@ window.CONTA = (function () {
     $('avatar').onclick = sair;
     $('btnEnviarSol').onclick = enviarSolicitacao;
     $('chkOptin').onchange = function () { consentimento(this.checked); };
-    LEV.linkWhats('Oi! Estou na minha conta do Lev Soul e preciso de uma ajuda 🤍').then(function (u) { var b = $('btnWaAjuda'); b.href = u; b.target = '_blank'; });
+    LEV.linkWhats('Oi! Estou na minha conta do Lev Soul e preciso de uma ajuda').then(function (u) { var b = $('btnWaAjuda'); b.href = u; b.target = '_blank'; });
     var sess = sb ? (await sb.auth.getSession()).data.session : null;
     if (sess) { await entrar(); return; }
     LEV.evento('conta_abriu', '/minha-conta');
@@ -70,7 +70,7 @@ window.CONTA = (function () {
       LEV.toast(msg); console.warn(e);
     }
   }
-  async function reenviar() { await pedirCodigo(S.finalidade); LEV.toast('Código reenviado 🤍'); }
+  async function reenviar() { await pedirCodigo(S.finalidade); LEV.toast('Código reenviado'); }
   function contagem(seg) {
     var link = $('reenviar'); clearInterval(S.reenvio); var faltam = seg;
     link.disabled = true; link.style.opacity = .5; link.textContent = 'Reenviar código em ' + faltam + ' s';
@@ -94,7 +94,7 @@ window.CONTA = (function () {
     try {
       var r = await sb.auth.verifyOtp({ phone: S.e164, token: codigo, type: 'sms' });
       if (r.error) throw r.error;
-      if (!S.conta.tem_senha || S.finalidade === 'recuperacao') { $('criarTitulo').textContent = (S.finalidade === 'recuperacao' ? 'Crie a sua nova senha' : 'Você já está dentro' + (S.conta.primeiro_nome ? ', ' + S.conta.primeiro_nome : '') + ' 🤍'); tela('t-criar'); return; }
+      if (!S.conta.tem_senha || S.finalidade === 'recuperacao') { $('criarTitulo').textContent = (S.finalidade === 'recuperacao' ? 'Crie a sua nova senha' : 'Você já está dentro' + (S.conta.primeiro_nome ? ', ' + S.conta.primeiro_nome : '') + ''); tela('t-criar'); return; }
       await entrar();
     } catch (e) {
       LEV.mostrarErro('erroOtp', 'O código não conferiu ou venceu. Tenta de novo, com calma — ou pede um novo ali embaixo.');
@@ -104,7 +104,7 @@ window.CONTA = (function () {
   function medirForca(v) {
     var p = 0; if (v.length >= 8) p++; if (v.length >= 12) p++; if (/[a-zA-Z]/.test(v) && /\d/.test(v)) p++; if (/[^a-zA-Z0-9]/.test(v)) p++;
     $('forca').className = 'forca' + (v.length ? ' f' + Math.max(1, p) : '');
-    $('forcaRot').textContent = v.length === 0 ? 'Mínimo de 8 caracteres' : v.length < 8 ? 'Faltam ' + (8 - v.length) + ' caracteres' : ['Fraquinha ainda', 'Dá pra melhorar', 'Boa', 'Forte 💪'][Math.max(0, p - 1)];
+    $('forcaRot').textContent = v.length === 0 ? 'Mínimo de 8 caracteres' : v.length < 8 ? 'Faltam ' + (8 - v.length) + ' caracteres' : ['Fraquinha ainda', 'Dá pra melhorar', 'Boa', 'Forte'][Math.max(0, p - 1)];
   }
   async function criarSenha() {
     LEV.esconderErro('erroCriar');
@@ -113,7 +113,7 @@ window.CONTA = (function () {
     try {
       var r = await sb.auth.updateUser({ password: v }); if (r.error) throw r.error;
       await LEV.rpc('ls_cli_senha_definida');
-      LEV.toast('Senha criada 🤍'); await entrar();
+      LEV.toast('Senha criada'); await entrar();
     } catch (e) { LEV.mostrarErro('erroCriar', erroDe(e)); }
     finally { b.disabled = false; }
   }
@@ -141,7 +141,7 @@ window.CONTA = (function () {
   }
   function desenharInicio() {
     var d = S.dados, a = d.assinatura, p = d.pessoa;
-    $('olaNome').textContent = 'Oi, ' + LEV.primeiroNome(p.nome) + ' 🤍';
+    $('olaNome').textContent = 'Oi, ' + LEV.primeiroNome(p.nome) + '';
     var cm = $('cardMensal'); cm.innerHTML = '';
     if (a) {
       var cls = a.situacao === 'em_dia' ? 'em-dia' : a.situacao === 'inadimplente' ? 'atraso' : 'pendente';
@@ -153,24 +153,24 @@ window.CONTA = (function () {
       else if (a.situacao === 'aguardando_pagamento') { t = 'Primeira mensalidade — ' + LEV.brl(a.valor_aberto); dsc = 'Falta só o pagamento para a casa inteira ficar ativa.'; btn = '<button class="btn btn-pri" style="margin-top:12px;padding:13px;font-size:.92rem;width:100%" onclick="CONTA.pagar()">Pagar agora</button>'; }
       else if (a.situacao === 'pausada') { t = 'Assinatura pausada'; dsc = 'Volta sozinha em ' + LEV.dataBR(a.pausada_ate) + ', sem cobrança até lá. Sua vaga e seu histórico estão guardados.'; }
       else { t = 'Assinatura ' + a.situacao; dsc = 'Quando quiser voltar, está tudo guardado aqui.'; btn = '<a class="btn btn-pri" style="margin-top:12px;padding:13px;font-size:.92rem" href="/assinar/">Ativar de novo</a>'; }
-      if (a.pode_passar_cartao && !a.encerra_em) btn += '<button class="btn btn-sec" style="margin-top:12px;padding:13px;font-size:.92rem;width:100%" id="btnCartao" onclick="CONTA.passarCartao()">💳 Passar para o cartão e esquecer as datas</button><p class="dica" style="margin-top:8px;text-align:center">A mensalidade passa sozinha todo mês, sem ocupar o limite.</p>';
+      if (a.pode_passar_cartao && !a.encerra_em) btn += '<button class="btn btn-sec" style="margin-top:12px;padding:13px;font-size:.92rem;width:100%" id="btnCartao" onclick="CONTA.passarCartao()">Passar para o cartão e esquecer as datas</button><p class="dica" style="margin-top:8px;text-align:center">A mensalidade passa sozinha todo mês, sem ocupar o limite.</p>';
       cm.innerHTML = '<div class="card ' + cls + '"><div class="status-mensal"><div class="status-ic">' + ic + '</div><div><div class="status-t">' + t + '</div><div class="status-d">' + dsc + '</div></div></div>' + btn + '</div>';
     }
     var ce = $('cardEmpresa'); ce.innerHTML = '';
     if (d.colaborador) ce.innerHTML = '<div class="card lav"><div class="status-mensal"><div class="status-ic" style="background:#fff">🏢</div><div><div class="status-t" style="color:var(--indigo)">Ativado pela ' + d.colaborador.empresa + '</div><div class="status-d">Sem mensalidade para você e para a sua família. Cada sessão sai pelo valor de membro, paga no dia.</div></div></div></div>';
     var la = $('listaAg'); la.innerHTML = '';
-    if (!d.agendamentos || !d.agendamentos.length) la.innerHTML = '<p class="sub">Nenhuma sessão marcada por enquanto. <a href="#" id="lnkMarcar">Quer marcar? Fala com a gente 🤍</a></p>';
+    if (!d.agendamentos || !d.agendamentos.length) la.innerHTML = '<p class="sub">Nenhuma sessão marcada por enquanto. <a href="#" id="lnkMarcar">Quer marcar? Fala com a gente</a></p>';
     else d.agendamentos.forEach(function (g) {
       var dt = new Date(g.data + 'T12:00:00'); var dia = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][dt.getDay()];
       la.innerHTML += '<div class="ag"><div class="dia"><b>' + String(dt.getDate()).padStart(2, '0') + '</b><small>' + dia + '</small></div><div><div class="item-t">' + String(g.horario).slice(0, 5) + ' · ' + (g.profissional || 'psicólogo(a)') + '</div><div class="item-d">' + (g.quem ? g.quem + ' · ' : '') + (g.status || '') + '</div></div></div>';
     });
-    var lk = $('lnkMarcar'); if (lk) LEV.linkWhats('Oi! Quero marcar uma sessão 🤍').then(function (u) { lk.href = u; lk.target = '_blank'; });
+    var lk = $('lnkMarcar'); if (lk) LEV.linkWhats('Oi! Quero marcar uma sessão').then(function (u) { lk.href = u; lk.target = '_blank'; });
   }
   async function pagar() {
     var a = S.dados.assinatura; if (!a || !a.cobranca_aberta_id) return;
-    if (a.pix_copia_cola) { try { await navigator.clipboard.writeText(a.pix_copia_cola); LEV.toast('Código Pix copiado — cola no app do banco 🤍'); } catch (e) { prompt('Copie o código Pix:', a.pix_copia_cola); } return; }
+    if (a.pix_copia_cola) { try { await navigator.clipboard.writeText(a.pix_copia_cola); LEV.toast('Código Pix copiado — cola no app do banco'); } catch (e) { prompt('Copie o código Pix:', a.pix_copia_cola); } return; }
     if (a.checkout_url) { window.open(a.checkout_url, '_blank'); return; }
-    var u = await LEV.linkWhats('Oi! Quero pagar a minha mensalidade do Lev Soul (cobrança ' + a.cobranca_aberta_id + ') 🤍'); window.open(u, '_blank');
+    var u = await LEV.linkWhats('Oi! Quero pagar a minha mensalidade do Lev Soul (cobrança ' + a.cobranca_aberta_id + ')'); window.open(u, '_blank');
   }
   async function passarCartao() {
     var b = $('btnCartao'); if (b) { b.disabled = true; b.textContent = 'Preparando o pagamento no cartão…'; }
@@ -185,8 +185,8 @@ window.CONTA = (function () {
       }
       desenharInicio();
       if (url) $('cardMensal').innerHTML += '<div class="card"><div class="status-t">Falta só cadastrar o cartão</div><div class="status-d">O cartão é digitado na página segura do Asaas, a nossa plataforma de pagamento. Ele fica guardado e as próximas mensalidades passam sozinhas.</div><a class="btn btn-pri" style="margin-top:12px;padding:13px;font-size:.92rem;width:100%" target="_blank" rel="noopener" href="' + url + '">Cadastrar o cartão e pagar</a></div>';
-      else LEV.toast('Pronto: agora é no cartão 🤍');
-    } catch (e) { LEV.toast(erroDe(e)); if (b) { b.disabled = false; b.textContent = '💳 Passar para o cartão e esquecer as datas'; } }
+      else LEV.toast('Pronto: agora é no cartão');
+    } catch (e) { LEV.toast(erroDe(e)); if (b) { b.disabled = false; b.textContent = 'Passar para o cartão e esquecer as datas'; } }
   }
   async function desenharPag() {
     var alvo = $('listaPag'); alvo.innerHTML = '<p class="sub">Carregando…</p>';
@@ -222,8 +222,8 @@ window.CONTA = (function () {
     var alvo = $('listaSol'); alvo.innerHTML = '<p class="sub">Carregando…</p>';
     try {
       var lista = await LEV.rpc('ls_cli_solicitacoes'); alvo.innerHTML = '';
-      if (!lista.length) { alvo.innerHTML = '<p class="sub">Nenhuma solicitação por aqui ainda. 🤍</p>'; return; }
-      var nomes = { estorno: 'Pedir estorno', familia: 'Alterar a família', remarcacao: 'Remarcar uma sessão', pausa: 'Pausa', cancelamento: 'Encerramento', outro: 'Outro assunto' };
+      if (!lista.length) { alvo.innerHTML = '<p class="sub">Nenhuma solicitação por aqui ainda.</p>'; return; }
+      var nomes = { estorno: 'Desistência da assinatura', familia: 'Alterar a família', remarcacao: 'Remarcar uma sessão', pausa: 'Pausa', cancelamento: 'Encerramento', outro: 'Outro assunto' };
       lista.forEach(function (s) {
         var tag = s.situacao === 'aprovada' || s.situacao === 'concluida' ? '<span class="chip ok">✓ ' + s.situacao + '</span>' : s.situacao === 'negada' ? '<span class="chip erro">não foi possível</span>' : '<span class="chip neutro">em análise</span>';
         alvo.innerHTML += '<div class="item-lista" style="display:block"><div class="item-t">' + (nomes[s.tipo] || s.tipo) + '</div><div class="item-d">' + LEV.dataBR(s.criado_em) + (s.texto ? ' · ' + s.texto.slice(0, 80) : '') + '</div>' + tag + (s.resposta ? '<div class="item-d" style="margin-top:6px;color:var(--grafite)">↳ ' + s.resposta + '</div>' : '') + '</div>';
@@ -232,17 +232,17 @@ window.CONTA = (function () {
   }
   function novaSolicitacao(tipo) {
     S.solTipo = tipo;
-    $('solTitulo').textContent = { estorno: 'Pedir estorno', familia: 'Alterar a família da assinatura', remarcacao: 'Remarcar uma sessão', outro: 'Outro assunto' }[tipo] || 'Pedir';
+    $('solTitulo').textContent = { estorno: 'Desistência da assinatura', familia: 'Alterar a família da assinatura', remarcacao: 'Remarcar uma sessão', outro: 'Outro assunto' }[tipo] || 'Pedir';
     $('solMsg').value = ''; irTab('ajuda'); $('veu').classList.add('mostrar'); $('sheetSol').classList.add('mostrar'); setTimeout(function () { $('solMsg').focus(); }, 400);
   }
   function fecharSheet() { $('veu').classList.remove('mostrar'); $('sheetSol').classList.remove('mostrar'); }
   async function enviarSolicitacao() {
     var msg = $('solMsg').value.trim(); if (msg.length < 3) return LEV.toast('Escreve pra gente o que você precisa, do seu jeito.');
-    try { await LEV.rpc('ls_cli_solicitar', { p_tipo: S.solTipo, p_texto: msg }); fecharSheet(); LEV.toast('Recebido. A equipe responde em até 1 dia útil — aqui e no seu WhatsApp. 🤍'); desenharAjuda(); }
+    try { await LEV.rpc('ls_cli_solicitar', { p_tipo: S.solTipo, p_texto: msg }); fecharSheet(); LEV.toast('Recebido. A equipe responde em até 1 dia útil — aqui e no seu WhatsApp.'); desenharAjuda(); }
     catch (e) { LEV.toast(erroDe(e)); }
   }
   async function consentimento(ligar) {
-    try { await LEV.rpc('ls_cli_consentimento', { p_ligar: !!ligar, p_aparelho: LEV.aparelho() }); S.dados.consentimento = !!ligar; LEV.toast(ligar ? 'Combinado: conteúdos e novidades ligados 🤍' : 'Pronto — só as mensagens do serviço daqui em diante.'); }
+    try { await LEV.rpc('ls_cli_consentimento', { p_ligar: !!ligar, p_aparelho: LEV.aparelho() }); S.dados.consentimento = !!ligar; LEV.toast(ligar ? 'Combinado: conteúdos e novidades ligados' : 'Pronto — só as mensagens do serviço daqui em diante.'); }
     catch (e) { LEV.toast(erroDe(e)); $('chkOptin').checked = !ligar; }
   }
   /* C6 · encerrar com retenção */
@@ -253,7 +253,7 @@ window.CONTA = (function () {
   function escolherMotivo(m) {
     S.motivo = m; var a = S.dados.assinatura; var podePausar = a && a.situacao === 'em_dia' && !a.ja_pausou && !a.encerra_em;
     var h = '';
-    if ((m === 'corrida' || m === 'nao_uso') && podePausar) h = '<h1>Que tal uma pausa?</h1><p class="sub">1 mês sem cobrança, com sua vaga e seu histórico guardados. Voltar é um toque. 🤍</p><button class="btn btn-pri btn-bloco" onclick="CONTA.pausar()" style="margin-top:16px">Pausar 1 mês</button>';
+    if ((m === 'corrida' || m === 'nao_uso') && podePausar) h = '<h1>Que tal uma pausa?</h1><p class="sub">1 mês sem cobrança, com sua vaga e seu histórico guardados. Voltar é um toque.</p><button class="btn btn-pri btn-bloco" onclick="CONTA.pausar()" style="margin-top:16px">Pausar 1 mês</button>';
     else if (m === 'preco') h = '<h1>Entendo — e dá pra respirar.</h1><p class="sub">A mensalidade pode pausar por 1 mês, e as sessões continuam disponíveis pelo valor de membro, só quando você usar.</p>' + (podePausar ? '<button class="btn btn-pri btn-bloco" onclick="CONTA.pausar()" style="margin-top:16px">Pausar 1 mês</button>' : '');
     else if (m === 'momento') h = '<h1>Quer conversar com a gente antes?</h1><p class="sub">Às vezes é troca de profissional, não de caminho. Trocamos sem custo e sem constrangimento.</p><button class="btn btn-pri btn-bloco" onclick="CONTA.novaSolicitacao(\'outro\')" style="margin-top:16px">Conversar com a equipe</button>';
     else h = '<h1>Tudo bem.</h1><p class="sub">Decisão de cuidado se toma com calma — e a porta fica aberta.</p>';
@@ -261,12 +261,12 @@ window.CONTA = (function () {
     $('oferta').innerHTML = h; tela('t-cx2');
   }
   async function pausar() {
-    try { var r = await LEV.rpc('ls_cli_pausar', { p_motivo: S.motivo }); $('cx3titulo').textContent = 'Pausa registrada 🤍'; $('cx3texto').textContent = 'Sua assinatura volta sozinha em ' + LEV.dataBR(r.pausada_ate) + '. Sem cobrança até lá; sua vaga e seu histórico ficam guardados.'; tela('t-cx3'); }
+    try { var r = await LEV.rpc('ls_cli_pausar', { p_motivo: S.motivo }); $('cx3titulo').textContent = 'Pausa registrada'; $('cx3texto').textContent = 'Sua assinatura volta sozinha em ' + LEV.dataBR(r.pausada_ate) + '. Sem cobrança até lá; sua vaga e seu histórico ficam guardados.'; tela('t-cx3'); }
     catch (e) { LEV.toast(erroDe(e)); }
   }
   async function cancelar() {
     if (!confirm('Encerrar a assinatura? Sem multa e sem nova cobrança: você segue membro até o fim do mês já pago. Quando quiser voltar, está tudo guardado.')) return;
-    try { var r = await LEV.rpc('ls_cli_cancelar', { p_motivo: S.motivo }); $('cx3titulo').textContent = r && r.vale_ate ? 'Encerramento confirmado.' : 'Assinatura encerrada.'; $('cx3texto').textContent = (r && r.vale_ate ? 'Você segue membro até ' + LEV.dataBR(r.vale_ate) + ', sem nova cobrança. ' : '') + 'Obrigada por ter caminhado com a gente. Quando quiser voltar, está tudo guardado aqui. Alma leve. 🤍'; tela('t-cx3'); }
+    try { var r = await LEV.rpc('ls_cli_cancelar', { p_motivo: S.motivo }); $('cx3titulo').textContent = r && r.vale_ate ? 'Encerramento confirmado.' : 'Assinatura encerrada.'; $('cx3texto').textContent = (r && r.vale_ate ? 'Você segue membro até ' + LEV.dataBR(r.vale_ate) + ', sem nova cobrança. ' : '') + 'Obrigada por ter caminhado com a gente. Quando quiser voltar, está tudo guardado aqui. Alma leve.'; tela('t-cx3'); }
     catch (e) { LEV.toast(erroDe(e)); }
   }
 
