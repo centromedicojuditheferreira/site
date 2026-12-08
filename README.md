@@ -5,12 +5,16 @@ Site estático (GitHub Pages) que conversa só com funções do Supabase da clí
 ## Páginas
 | Caminho | O que é | Fala com |
 |---|---|---|
-| `/` | Home (blueprint 8.4 do Documento-Mestre) | `ls_site_config`, `ls_site_evento` |
+| `/` | Home (visual novo, etapa 7B) | `ls_site_config`, `ls_site_evento` |
 | `/assinar/` | Contratação pelo site (A0 → A4) | `ls_site_iniciar`, `ls_site_convite_abrir`, `ls_site_codigo_enviar`, `ls_site_aceitar`, `ls_site_pagamento_escolher`, `ls_site_estado` |
 | `/c/TOKEN` | Link da porta assistida (secretária gera no Cortex) — o `404.html` redireciona para `/c/?t=TOKEN` | as mesmas, sem A0 |
-| `/empresas/` | Página Empresas (sem preço, sem "custo zero") + ativação do colaborador + pedido de conversa | `ls_site_lead_empresa`, `ls_site_colab_iniciar`, `ls_site_colab_aceitar` |
+| `/empresas/` | Parceria para empresas (visual novo): benefício sem custo para a empresa; o pedido de conversa abre o WhatsApp com a mensagem pronta. `/empresas/#colaborador` redireciona para `/ativar/#colaborador` | `ls_site_config`, `ls_site_evento` |
+| `/escolas/` | Parceria para escolas (visual novo); mesmo pedido de conversa pelo WhatsApp | `ls_site_config`, `ls_site_evento` |
+| `/ativar/` | Ativação do colaborador de empresa parceira (a página Empresas antiga, mostrando só essa parte) | `ls_site_colab_iniciar`, `ls_site_colab_aceitar` |
 | `/minha-conta/` | Área do cliente — login oficial (Supabase Auth: WhatsApp + código; senha opcional) | `ls_site_conta`, `ls_cli_*` |
-| `/nosso-nome/` · `/privacidade/` | Institucional e Política de Privacidade + Termo de Comunicação | — |
+| `/nosso-nome/` (visual novo) · `/privacidade/` | Institucional e Política de Privacidade + Termo de Comunicação | — |
+
+**Visual novo (etapa 7B).** Home, Nosso nome, Empresas e Escolas usam `assets/css/site.css`, `assets/js/site.js`, `assets/fonts/` e as imagens novas em `assets/img/`. São arquivos estáticos comuns: para mudar um texto, edita-se o HTML da página; ao mudar `site.css` ou `site.js`, troca-se o `?v=` nas quatro páginas para o navegador buscar de novo. O WhatsApp que recebe os pedidos de parceria fica no começo do bloco de parcerias em `site.js`. As páginas `/assinar/`, `/c/`, `/minha-conta/`, `/privacidade/` e `/ativar/` continuam no visual antigo (`lev.css`) até os próximos pedidos de revisão.
 
 Arquivos compartilhados: `assets/css/lev.css`, `assets/js/lev.js` (conexão + ajudantes + cabeçalho/rodapé), `assets/js/fluxo.js` (A0–A4), `assets/js/conta.js`, `assets/js/contrato.js` e `contrato-empresarial.js` (textos provisórios dos termos — o hash do texto vai no aceite).
 
