@@ -56,7 +56,7 @@
 
   /* ───── A1 ───── */
   function montarA1(d) {
-    $('a1titulo').textContent = 'Que bom ter você aqui, ' + (d.primeiro_nome || '') + ' 🤍';
+    $('a1titulo').textContent = 'Que bom ter você aqui, ' + (d.primeiro_nome || '') + '.';
     $('vNome').textContent = d.nome;
     $('vCpf').value = d.cpf ? LEV.mCpf(d.cpf) : '';
     F.familia = Array.isArray(d.familia) ? d.familia : [];
@@ -142,7 +142,7 @@
       falhou(e, 'a2erro');
     } finally { F.codigoPedido = false; }
   }
-  async function reenviar() { try { await pedirCodigo(); LEV.toast('Código reenviado 🤍'); } catch (e) { falhou(e, 'a2erro'); } }
+  async function reenviar() { try { await pedirCodigo(); LEV.toast('Código reenviado.'); } catch (e) { falhou(e, 'a2erro'); } }
 
   /* ───── A3 · pagar ───── */
   function montarA3(cob, meio) {
@@ -167,17 +167,17 @@
     if (plat.checkout_url) {
       cc.innerHTML = '<div class="aviso-neutro">O cartão é digitado na página segura do Asaas, a nossa plataforma de pagamento — os dados nunca passam por aqui. Ele fica guardado para as próximas mensalidades, cobradas sozinhas todo mês, sem ocupar o limite.</div><a class="btn btn-pri btn-bloco" target="_blank" rel="noopener" href="' + plat.checkout_url + '">Pagar ' + LEV.brl(cob.valor) + ' no cartão</a><div class="aguardando" style="margin-top:14px"><span class="pontinhos"><span></span><span></span><span></span></span> Aguardando a confirmação</div>';
     } else {
-      cc.innerHTML = '<div class="aviso-neutro">Estamos preparando o seu pagamento no cartão. Assim que estiver pronto, esta tela se atualiza sozinha — e, se preferir, a equipe conclui com você pelo WhatsApp.</div><div class="aguardando"><span class="pontinhos"><span></span><span></span><span></span></span> Preparando</div><a class="btn btn-sec btn-bloco" id="btnWaPag" href="#">💬 Concluir com a equipe no WhatsApp</a>';
+      cc.innerHTML = '<div class="aviso-neutro">Estamos preparando o seu pagamento no cartão. Assim que estiver pronto, esta tela se atualiza sozinha — e, se preferir, a equipe conclui com você pelo WhatsApp.</div><div class="aguardando"><span class="pontinhos"><span></span><span></span><span></span></span> Preparando</div><a class="btn btn-sec btn-bloco" id="btnWaPag" href="#">Concluir com a equipe no WhatsApp</a>';
       LEV.linkWhats('Oi! Aceitei o Lev Soul pelo site e quero concluir o pagamento da mensalidade. Meu código: ' + F.token).then(function (u) { var b = $('btnWaPag'); if (b) { b.href = u; b.target = '_blank'; } });
     }
     var px = $('pixCorpo');
-    var empurraCartao = '<div class="aviso-neutro" style="margin:0 0 12px">💳 <b>No cartão você nunca mais pensa nisso:</b> a mensalidade passa sozinha todo mês, sem ocupar o limite. <a href="#" onclick="FLUXO.trocarAba(\'cartao\');return false">Pagar no cartão</a></div>';
+    var empurraCartao = '<div class="aviso-neutro" style="margin:0 0 12px"><b>No cartão você nunca mais pensa nisso:</b> a mensalidade passa sozinha todo mês, sem ocupar o limite. <a href="#" onclick="FLUXO.trocarAba(\'cartao\');return false">Pagar no cartão</a></div>';
     if (cob && cob.pix_copia_cola) {
       px.innerHTML = empurraCartao + '<div id="qr" style="display:flex;justify-content:center;margin-top:12px"></div><button class="btn btn-sec btn-bloco" id="btnCopiarPix">Copiar código Pix</button><div class="pix-copia">' + cob.pix_copia_cola + '</div><div class="aviso-neutro"><b>1.</b> Toque em "Copiar código Pix" · <b>2.</b> App do banco → Pix → Copia e Cola · <b>3.</b> Cole e confirme — a confirmação chega aqui sozinha.</div><div class="aguardando"><span class="pontinhos"><span></span><span></span><span></span></span> Aguardando o banco confirmar</div>';
       if (window.QRCode) { try { new QRCode($('qr'), { text: cob.pix_copia_cola, width: 196, height: 196, colorDark: '#232043', colorLight: '#ffffff' }); } catch (e) { } }
       $('btnCopiarPix').onclick = function () { navigator.clipboard && navigator.clipboard.writeText(cob.pix_copia_cola).then(function () { LEV.toast('Código Pix copiado'); }); };
     } else {
-      px.innerHTML = empurraCartao + '<div class="aviso-neutro">O Pix da primeira mensalidade está sendo gerado. Esta tela se atualiza sozinha; se preferir, a equipe manda o Pix pelo WhatsApp.</div><div class="aguardando"><span class="pontinhos"><span></span><span></span><span></span></span> Preparando</div><a class="btn btn-sec btn-bloco" id="btnWaPix" href="#">💬 Receber o Pix pelo WhatsApp</a>';
+      px.innerHTML = empurraCartao + '<div class="aviso-neutro">O Pix da primeira mensalidade está sendo gerado. Esta tela se atualiza sozinha; se preferir, a equipe manda o Pix pelo WhatsApp.</div><div class="aguardando"><span class="pontinhos"><span></span><span></span><span></span></span> Preparando</div><a class="btn btn-sec btn-bloco" id="btnWaPix" href="#">Receber o Pix pelo WhatsApp</a>';
       LEV.linkWhats('Oi! Aceitei o Lev Soul pelo site e prefiro pagar a mensalidade no Pix. Meu código: ' + F.token).then(function (u) { var b = $('btnWaPix'); if (b) { b.href = u; b.target = '_blank'; } });
     }
   }
@@ -194,7 +194,7 @@
     clearInterval(F.poll);
     tela('t-a4', 4);
     var nome = (r && r.primeiro_nome) || (F.dados && F.dados.primeiro_nome) || '';
-    $('a4titulo').textContent = 'Tudo certo' + (nome ? ', ' + nome : '') + ' 🤍';
+    $('a4titulo').textContent = 'Tudo certo' + (nome ? ', ' + nome : '') + '.';
     var venc = (r && r.proximo_vencimento) || (F.dados && F.dados.proximo_vencimento);
     $('a4venc').textContent = venc ? 'Próxima mensalidade em ' + LEV.dataBR(venc) : 'Mensalidade todo mês, no mesmo dia';
     LEV.evento('a4_confirmado', location.pathname, F.token);
