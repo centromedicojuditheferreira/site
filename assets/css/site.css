@@ -360,3 +360,5 @@ button.bt{border:0;font:inherit;font-size:17px;font-weight:600;line-height:1.2;c
 .mnu nav{display:flex;flex-direction:column;margin-top:10px}
 .mnu nav a{display:flex;align-items:center;min-height:60px;border-bottom:1px solid #E3DFEC;color:#2C2D6E;font-family:'Outfit','Century Gothic',system-ui,sans-serif;font-size:27px;font-weight:300;letter-spacing:-.02em;text-decoration:none}
 .mnu .bt{display:flex;align-items:center;justify-content:center;min-height:58px;margin-top:auto;border-radius:999px;background:#2C2D6E;color:#FBF9F6;font-size:17px;font-weight:600;text-decoration:none}
+/* com cinco itens o menu não cabe em telas de 860 a 939 px: ali vale o botão de menu, como no celular */
+@media (min-width:860px) and (max-width:939px){.tp nav{display:none}.tp .bt{margin-left:auto}.tp .mn{display:flex;margin-left:0}}
