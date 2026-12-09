@@ -173,8 +173,14 @@
     var px = $('pixCorpo');
     var empurraCartao = '<div class="aviso-neutro" style="margin:0 0 12px"><b>No cartão você nunca mais pensa nisso:</b> a mensalidade passa sozinha todo mês, sem ocupar o limite. <a href="#" onclick="FLUXO.trocarAba(\'cartao\');return false">Pagar no cartão</a></div>';
     if (cob && cob.pix_copia_cola) {
-      px.innerHTML = empurraCartao + '<div id="qr" style="display:flex;justify-content:center;margin-top:12px"></div><button class="btn btn-sec btn-bloco" id="btnCopiarPix">Copiar código Pix</button><div class="pix-copia">' + cob.pix_copia_cola + '</div><div class="aviso-neutro"><b>1.</b> Toque em "Copiar código Pix" · <b>2.</b> App do banco → Pix → Copia e Cola · <b>3.</b> Cole e confirme — a confirmação chega aqui sozinha.</div><div class="aguardando"><span class="pontinhos"><span></span><span></span><span></span></span> Aguardando o banco confirmar</div>';
-      if (window.QRCode) { try { new QRCode($('qr'), { text: cob.pix_copia_cola, width: 196, height: 196, colorDark: '#232043', colorLight: '#ffffff' }); } catch (e) { } }
+      px.innerHTML = empurraCartao + '<div id="qr"><div class="qr-in"></div></div><button class="btn btn-sec btn-bloco" id="btnCopiarPix">Copiar código Pix</button><div class="pix-copia">' + cob.pix_copia_cola + '</div><div class="aviso-neutro"><b>1.</b> Toque em "Copiar código Pix" · <b>2.</b> App do banco → Pix → Copia e Cola · <b>3.</b> Cole e confirme — a confirmação chega aqui sozinha.</div><div class="aguardando"><span class="pontinhos"><span></span><span></span><span></span></span> Aguardando o banco confirmar</div>';
+      /* QR que o leitor do banco consegue ler: nível M (o usual do Pix), desenhado grande e mostrado a 220 px, dentro de
+         uma moldura branca (a margem que os leitores pedem) e sem cantos cortados. No nível padrão da biblioteca (H) ela
+         quebra com códigos de 192 a 217 caracteres e o quadro ficava em branco; os do Asaas vistos até 09/12/2026
+         tinham 189 e 272. */
+      var qr = $('qr'), desenhou = false;
+      if (window.QRCode) { try { new QRCode(LEV.qs('.qr-in', qr), { text: cob.pix_copia_cola, width: 880, height: 880, colorDark: '#232043', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M }); desenhou = true; } catch (e) { } }
+      if (!desenhou) qr.style.display = 'none';   // sem QR, nada de quadro vazio: fica o copia e cola
       $('btnCopiarPix').onclick = function () { navigator.clipboard && navigator.clipboard.writeText(cob.pix_copia_cola).then(function () { LEV.toast('Código Pix copiado'); }); };
     } else {
       px.innerHTML = empurraCartao + '<div class="aviso-neutro">O Pix da primeira mensalidade está sendo gerado. Esta tela se atualiza sozinha; se preferir, a equipe manda o Pix pelo WhatsApp.</div><div class="aguardando"><span class="pontinhos"><span></span><span></span><span></span></span> Preparando</div><a class="btn btn-sec btn-bloco" id="btnWaPix" href="#">Receber o Pix pelo WhatsApp</a>';
