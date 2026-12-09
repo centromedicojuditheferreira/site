@@ -144,60 +144,126 @@
   }
   async function reenviar() { try { await pedirCodigo(); LEV.toast('Código reenviado.'); } catch (e) { falhou(e, 'a2erro'); } }
 
-  /* ───── A3 · pagar ───── */
+  /* ───── A3 · pagar ─────
+     Regra do dono (08/12/2026): o menor tempo e o menor número de toques. O Pix e o botão do cartão aparecem na própria
+     tela; enquanto preparam, só "Gerando seu Pix…" / "Preparando o pagamento no cartão…", sem botão de WhatsApp.
+     A tela desenha só o que ls_site_estado devolve: cada consulta também faz o banco colher as respostas do Asaas
+     (ls_pag_pulso), e forma_pronta diz que o Asaas já está na forma da aba aberta. Sem isso o link do cartão abriria
+     a fatura ainda no Pix, e o Pix antigo ficaria na tela depois de uma troca. */
+  var PONTOS = '<span class="pontinhos"><span></span><span></span><span></span></span>';
+  var DEMORA = '<p class="dica demora" style="display:none">Está demorando mais que o normal. Se preferir, toque em “Fale com a gente”, no fim da página.</p>';
+
   function montarA3(cob, meio) {
     tela('t-a3', 3);
-    $('a3valor').textContent = LEV.brl(cob && cob.valor != null ? cob.valor : F.cfg.mensalidade);
-    trocarAba(meio || 'cartao', true);
-    renderPagamento(cob || {}, meio);
-    clearInterval(F.poll);
-    F.poll = setInterval(verificarEstado, 6000);
+    F.valor = cob && cob.valor != null ? cob.valor : F.cfg.mensalidade;
+    $('a3valor').textContent = LEV.brl(F.valor);
+    F.meio = meio === 'pix' ? 'pix' : 'cartao';   // sem escolha, o banco também parte do cartão
+    F.meioServ = F.meio; F.est = null; F.epoca = 0; F.fim = false; F.a3 = true; F.desde = Date.now();
+    F.naTela = { cartao: undefined, pix: undefined };
+    mostrarAba(); desenhar();
+    agendar(300);
   }
-  async function trocarAba(meio, silencioso) {
-    qsa('#abas button').forEach(function (b) { b.classList.toggle('ativa', b.getAttribute('data-meio') === meio); });
-    $('pag-cartao').classList.toggle('ativa', meio === 'cartao'); $('pag-pix').classList.toggle('ativa', meio === 'pix');
-    if (silencioso) return;
-    try { var r = await LEV.rpc('ls_site_pagamento_escolher', { p_token: F.token, p_meio: meio, p_sessao: LEV.sessao() }); renderPagamento(r, meio); }
-    catch (e) { LEV.toast(LEV.erro(e).message); }
+  function mostrarAba() {
+    qsa('#abas button').forEach(function (b) { b.classList.toggle('ativa', b.getAttribute('data-meio') === F.meio); });
+    $('pag-cartao').classList.toggle('ativa', F.meio === 'cartao'); $('pag-pix').classList.toggle('ativa', F.meio === 'pix');
   }
-  function renderPagamento(cob, meio) {
-    var plat = (cob && cob.plataforma) || {};
-    /* cartão: a plataforma de pagamento devolve um link/checkout em plataforma_dados.checkout_url (plugado depois) */
-    var cc = $('cartaoCorpo');
-    if (plat.checkout_url) {
-      cc.innerHTML = '<div class="aviso-neutro">O cartão é digitado na página segura do Asaas, a nossa plataforma de pagamento — os dados nunca passam por aqui. Ele fica guardado para as próximas mensalidades, cobradas sozinhas todo mês, sem ocupar o limite.</div><a class="btn btn-pri btn-bloco" target="_blank" rel="noopener" href="' + plat.checkout_url + '">Pagar ' + LEV.brl(cob.valor) + ' no cartão</a><div class="aguardando" style="margin-top:14px"><span class="pontinhos"><span></span><span></span><span></span></span> Aguardando a confirmação</div>';
-    } else {
-      cc.innerHTML = '<div class="aviso-neutro">Estamos preparando o seu pagamento no cartão. Assim que estiver pronto, esta tela se atualiza sozinha — e, se preferir, a equipe conclui com você pelo WhatsApp.</div><div class="aguardando"><span class="pontinhos"><span></span><span></span><span></span></span> Preparando</div><a class="btn btn-sec btn-bloco" id="btnWaPag" href="#">Concluir com a equipe no WhatsApp</a>';
-      LEV.linkWhats('Oi! Aceitei o Lev Soul pelo site e quero concluir o pagamento da mensalidade. Meu código: ' + F.token).then(function (u) { var b = $('btnWaPag'); if (b) { b.href = u; b.target = '_blank'; } });
+  function trocarAba(meio) {
+    meio = meio === 'pix' ? 'pix' : 'cartao';
+    if (meio === F.meio) return;
+    F.meio = meio; F.est = null; F.epoca++; F.desde = Date.now();   // o que o banco disse valia para a outra forma
+    mostrarAba(); desenhar();
+    enviarMeio();
+  }
+  /* Uma chamada por vez, e só a última escolha vai: quem toca em Pix, Cartão e Pix de novo faz uma troca, não três. */
+  async function enviarMeio() {
+    if (F.enviando) return;
+    F.enviando = true;
+    try {
+      while (F.meio !== F.meioServ) {
+        var alvo = F.meio;
+        await LEV.rpc('ls_site_pagamento_escolher', { p_token: F.token, p_meio: alvo, p_sessao: LEV.sessao() });
+        F.meioServ = alvo;
+      }
+    } catch (e) {
+      LEV.toast(LEV.erro(e).message);
+      F.meio = F.meioServ; mostrarAba();   // a escolha não chegou ao banco: a tela volta para a forma que ele tem
+    } finally {
+      F.enviando = false; F.est = null; F.epoca++; F.desde = Date.now();
+      desenhar(); agendar(0);
     }
+  }
+  function pronto() { return !!(F.meio === 'cartao' ? F.naTela.cartao : F.naTela.pix); }
+  function desenhar() {
+    var cob = (F.est && F.est.cobranca) || {}, plat = cob.plataforma || {};
+    var pronta = !!F.est && F.est.forma_pronta !== false && F.meio === F.meioServ;
+    var url = (F.meio === 'cartao' && pronta && plat.checkout_url) || null;
+    var pix = (F.meio === 'pix' && pronta && cob.pix_copia_cola) || null;
+    if (url !== F.naTela.cartao) { F.naTela.cartao = url; desenharCartao(url); }
+    if (pix !== F.naTela.pix) { F.naTela.pix = pix; desenharPix(pix); }
+    var lento = !pronto() && Date.now() - F.desde > 45000;
+    qsa('#t-a3 .demora').forEach(function (d) { d.style.display = lento ? '' : 'none'; });
+  }
+  function desenharCartao(url) {
+    var h = '<div class="aviso-neutro">O cartão é digitado na página segura do Asaas, a nossa plataforma de pagamento — os dados nunca passam por aqui. Ele fica guardado para as próximas mensalidades, cobradas sozinhas todo mês, sem ocupar o limite.</div>';
+    $('cartaoCorpo').innerHTML = url
+      ? h + '<a class="btn btn-pri btn-bloco" target="_blank" rel="noopener" href="' + url + '">Pagar ' + LEV.brl(F.valor) + ' no cartão</a><div class="aguardando" style="margin-top:14px">' + PONTOS + ' Aguardando a confirmação</div>'
+      : h + '<div class="aguardando">' + PONTOS + ' Preparando o pagamento no cartão…</div>' + DEMORA;
+  }
+  function desenharPix(pix) {
     var px = $('pixCorpo');
     var empurraCartao = '<div class="aviso-neutro" style="margin:0 0 12px"><b>No cartão você nunca mais pensa nisso:</b> a mensalidade passa sozinha todo mês, sem ocupar o limite. <a href="#" onclick="FLUXO.trocarAba(\'cartao\');return false">Pagar no cartão</a></div>';
-    if (cob && cob.pix_copia_cola) {
-      px.innerHTML = empurraCartao + '<div id="qr"><div class="qr-in"></div></div><button class="btn btn-sec btn-bloco" id="btnCopiarPix">Copiar código Pix</button><div class="pix-copia">' + cob.pix_copia_cola + '</div><div class="aviso-neutro"><b>1.</b> Toque em "Copiar código Pix" · <b>2.</b> App do banco → Pix → Copia e Cola · <b>3.</b> Cole e confirme — a confirmação chega aqui sozinha.</div><div class="aguardando"><span class="pontinhos"><span></span><span></span><span></span></span> Aguardando o banco confirmar</div>';
-      /* QR que o leitor do banco consegue ler: nível M (o usual do Pix), desenhado grande e mostrado a 220 px, dentro de
-         uma moldura branca (a margem que os leitores pedem) e sem cantos cortados. No nível padrão da biblioteca (H) ela
-         quebra com códigos de 192 a 217 caracteres e o quadro ficava em branco; os do Asaas vistos até 09/12/2026
-         tinham 189 e 272. */
-      var qr = $('qr'), desenhou = false;
-      if (window.QRCode) { try { new QRCode(LEV.qs('.qr-in', qr), { text: cob.pix_copia_cola, width: 880, height: 880, colorDark: '#232043', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M }); desenhou = true; } catch (e) { } }
-      if (!desenhou) qr.style.display = 'none';   // sem QR, nada de quadro vazio: fica o copia e cola
-      $('btnCopiarPix').onclick = function () { navigator.clipboard && navigator.clipboard.writeText(cob.pix_copia_cola).then(function () { LEV.toast('Código Pix copiado'); }); };
-    } else {
-      px.innerHTML = empurraCartao + '<div class="aviso-neutro">O Pix da primeira mensalidade está sendo gerado. Esta tela se atualiza sozinha; se preferir, a equipe manda o Pix pelo WhatsApp.</div><div class="aguardando"><span class="pontinhos"><span></span><span></span><span></span></span> Preparando</div><a class="btn btn-sec btn-bloco" id="btnWaPix" href="#">Receber o Pix pelo WhatsApp</a>';
-      LEV.linkWhats('Oi! Aceitei o Lev Soul pelo site e prefiro pagar a mensalidade no Pix. Meu código: ' + F.token).then(function (u) { var b = $('btnWaPix'); if (b) { b.href = u; b.target = '_blank'; } });
-    }
+    if (!pix) { px.innerHTML = empurraCartao + '<div class="aguardando">' + PONTOS + ' Gerando seu Pix…</div>' + DEMORA; return; }
+    px.innerHTML = empurraCartao + '<div id="qr"><div class="qr-in"></div></div><button class="btn btn-sec btn-bloco" id="btnCopiarPix">Copiar código Pix</button><div class="pix-copia"></div><div class="aviso-neutro"><b>1.</b> Toque em "Copiar código Pix" · <b>2.</b> App do banco → Pix → Copia e Cola · <b>3.</b> Cole e confirme — a confirmação chega aqui sozinha.</div><div class="aguardando">' + PONTOS + ' Aguardando o banco confirmar</div>';
+    LEV.qs('.pix-copia', px).textContent = pix;
+    /* QR que o leitor do banco consegue ler: nível M (o usual do Pix), desenhado grande e mostrado a 220 px, dentro de
+       uma moldura branca (a margem que os leitores pedem) e sem cantos cortados. No nível padrão da biblioteca (H) ela
+       quebra com códigos de 192 a 217 caracteres e o quadro ficava em branco; os do Asaas vistos até 09/12/2026
+       tinham 189 e 272. */
+    var qr = $('qr'), desenhou = false;
+    if (window.QRCode) { try { new QRCode(LEV.qs('.qr-in', qr), { text: pix, width: 880, height: 880, colorDark: '#232043', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M }); desenhou = true; } catch (e) { } }
+    if (!desenhou) qr.style.display = 'none';   // sem QR, nada de quadro vazio: fica o copia e cola
+    $('btnCopiarPix').onclick = function () { copiar(pix); };
   }
+  function copiar(txt) {
+    function naMao() {   // navegador sem a área de transferência nova (alguns navegadores de dentro de aplicativos)
+      var t = document.createElement('textarea'), ok = false;
+      t.value = txt; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select();
+      try { ok = document.execCommand('copy'); } catch (e) { }
+      t.remove(); return ok;
+    }
+    var p = navigator.clipboard && navigator.clipboard.writeText
+      ? navigator.clipboard.writeText(txt).then(function () { return true; }, naMao)
+      : Promise.resolve(naMao());
+    p.then(function (ok) { LEV.toast(ok ? 'Código Pix copiado' : 'Não deu para copiar sozinho. Segure o dedo no código e copie.'); });
+  }
+  /* Consulta: de 1 em 1 s enquanto prepara (é ela que faz o banco colher as respostas do Asaas), mais calma depois. */
+  function ritmo() {
+    if (document.hidden) return 10000;   // aba escondida (a pessoa foi ao app do banco): quase parada; na volta, confere na hora
+    var s = (Date.now() - F.desde) / 1000;
+    if (pronto()) return s < 900 ? 3000 : 8000;
+    return s < 45 ? 1000 : s < 180 ? 3000 : 6000;
+  }
+  function agendar(ms) { clearTimeout(F.poll); if (F.fim) return; F.poll = setTimeout(verificarEstado, ms == null ? ritmo() : ms); }
   async function verificarEstado() {
+    if (F.fim) return;
+    if (F.verificando) { F.deNovo = true; return; }
+    F.verificando = true; F.deNovo = false;
+    var ep = F.epoca;
     try {
       var r = await LEV.rpc('ls_site_estado', { p_token: F.token });
-      if (r.assinatura && r.assinatura !== 'aguardando_pagamento') { clearInterval(F.poll); F.dados.assinatura = { situacao: r.assinatura }; F.dados.proximo_vencimento = r.proximo_vencimento; montarA4(r); return; }
-      if (r.cobranca) { var meioAtivo = (LEV.qs('#abas button.ativa') || {}).getAttribute ? LEV.qs('#abas button.ativa').getAttribute('data-meio') : 'cartao'; if ((r.cobranca.pix_copia_cola && !$('btnCopiarPix')) || (r.cobranca.plataforma && r.cobranca.plataforma.checkout_url && !LEV.qs('#cartaoCorpo a.btn-pri'))) renderPagamento(r.cobranca, meioAtivo); }
+      if (r.assinatura && r.assinatura !== 'aguardando_pagamento') { F.dados.assinatura = { situacao: r.assinatura }; F.dados.proximo_vencimento = r.proximo_vencimento; montarA4(r); return; }
+      /* resposta pedida antes de uma troca de aba não vale: ela fala da forma antiga */
+      if (ep === F.epoca && F.meio === F.meioServ && r.cobranca) { F.est = r; if (r.cobranca.valor != null) F.valor = r.cobranca.valor; }
+      desenhar();
     } catch (e) { }
+    finally { F.verificando = false; agendar(F.deNovo ? 0 : null); }
   }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && F.a3 && !F.fim) agendar(0); });
 
   /* ───── A4 ───── */
   function montarA4(r) {
-    clearInterval(F.poll);
+    F.fim = true; clearTimeout(F.poll);
     tela('t-a4', 4);
     var nome = (r && r.primeiro_nome) || (F.dados && F.dados.primeiro_nome) || '';
     $('a4titulo').textContent = 'Tudo certo' + (nome ? ', ' + nome : '') + '.';
